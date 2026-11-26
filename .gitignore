@@ -1,0 +1,19 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+
+# Variáveis de ambiente
+.env
+
+# Banco vetorial gerado localmente
+**/chroma_regras_futebol/
+*.sqlite3
+
+# IDEs / Sistema
+.vscode/
+.DS_Store
+Thumbs.db
