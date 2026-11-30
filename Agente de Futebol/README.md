@@ -6,19 +6,19 @@ Sistema de **Retrieval-Augmented Generation (RAG)** em Python para consulta conv
 
 ## Arquitetura do Pipeline RAG
 
-1. **Ingestão (`PyPDFLoader`)**: Carregamento e extração de texto página a página do documento PDF em `documents/`.
+1. **Ingestão (`PyPDFLoader`)**: Carregamento e extração de texto página a página do documento PDF em `documents/` (usando caminhos absolutos via `BASE_DIR` e numeração de página 1-indexada).
 2. **Chunking (`RecursiveCharacterTextSplitter`)**: Segmentação dos documentos em chunks de `500` caracteres com `100` caracteres de sobreposição (`chunk_overlap`) para preservação de contexto semântico.
-3. **Embeddings (`OpenAIEmbeddings`)**: Vetorização dos chunks utilizando o modelo local `text-embedding-nomic-embed-text-v1.5` (`check_embedding_ctx_length=False` para compatibilidade com servidores locais).
-4. **Vector Store (`Chroma`)**: Persistência local dos vetores e metadados em `./chroma_regras_futebol`.
+3. **Embeddings (`NomicOpenAIEmbeddings`)**: Vetorização dos chunks utilizando o modelo local `text-embedding-nomic-embed-text-v1.5`, adicionando automaticamente os prefixos `search_document:` e `search_query:` recomendados pelo Nomic (`check_embedding_ctx_length=False` para compatibilidade com servidores locais).
+4. **Vector Store Persistente (`langchain_chroma.Chroma`)**: Persistência local em `./chroma_regras_futebol` com manifesto de integridade (`index_manifest.json`), reaproveitando o banco existente e reindexando automaticamente caso o PDF, modelo ou parâmetros de chunking sejam alterados.
 5. **Retrieval (`as_retriever`)**: Busca por similaridade semântica retornando os `k=3` trechos mais relevantes para a consulta.
-6. **Geração (`ChatOpenAI` + `RetrievalQA`)**: Síntese da resposta com `chain_type="stuff"` utilizando o modelo `qwen2.5-vl-7b-instruct`, retornando também os documentos-fonte (`return_source_documents=True`).
+6. **Geração (`ChatOpenAI` + `RetrievalQA`)**: Síntese da resposta com `chain_type="stuff"`, prompt restrito ao contexto em português, formatação de cada trecho com número de página (`document_prompt`) e exibição das páginas-fonte consultadas (`return_source_documents=True`).
 
 ---
 
 ## Stack Tecnológica
 
-- **Linguagem:** Python 3.14+
-- **Orquestração:** LangChain (`langchain`, `langchain-classic`, `langchain-community`, `langchain-openai`, `langchain-text-splitters`)
+- **Linguagem:** Python 3.10+
+- **Orquestração:** LangChain (`langchain`, `langchain-classic`, `langchain-chroma`, `langchain-community`, `langchain-core`, `langchain-openai`, `langchain-text-splitters`)
 - **Banco Vetorial:** ChromaDB (`chromadb`)
 - **Processamento de PDF:** PyPDF (`pypdf`)
 - **Configuração:** `python-dotenv`
@@ -29,7 +29,7 @@ Sistema de **Retrieval-Augmented Generation (RAG)** em Python para consulta conv
 ## Estrutura do Projeto
 
 ```text
-projeto2/
+langchain-rag/
 ├── .gitignore
 └── Agente de Futebol/
     ├── documents/
@@ -39,6 +39,8 @@ projeto2/
     ├── README.md
     └── requirements.txt
 ```
+
+> **Nota sobre o documento PDF:** O arquivo `Livro_de_Regras_2026_2027_1606947884.pdf` (~41 MB) é disponibilizado pela IFAB/CBF para fins de consulta e estudo. Verifique os termos de licença da instituição detentora dos direitos antes de redistribuir o documento publicamente.
 
 ---
 
@@ -53,9 +55,10 @@ projeto2/
 
 ## Configuração e Execução
 
-1. **Instale as dependências:**
+1. **Entre na pasta do agente e instale as dependências:**
    ```bash
-   pip install -r "Agente de Futebol/requirements.txt"
+   cd "Agente de Futebol"
+   pip install -r requirements.txt
    ```
 
 2. **Configure as variáveis de ambiente:**
@@ -69,5 +72,5 @@ projeto2/
 
 3. **Execute o agente:**
    ```bash
-   python "Agente de Futebol/main.py"
+   python main.py
    ```

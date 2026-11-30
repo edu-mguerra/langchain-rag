@@ -1,25 +1,25 @@
 # Agente Farmacêutico — RAG Multi-Documento sobre Bulas
 
-Sistema de **Retrieval-Augmented Generation (RAG)** em Python para consulta conversacional sobre bulas oficiais de medicamentos, utilizando **LangChain**, **ChromaDB**, enriquecimento semântico de metadados e modelos locais servidos via API compatível com OpenAI (LM Studio).
+Sistema de **Retrieval-Augmented Generation (RAG)** em Python para consulta conversacional sobre bulas oficiais de medicamentos, utilizando **LangChain**, **ChromaDB**, segmentação estrutural por seção da bula e modelos locais servidos via API compatível com OpenAI (LM Studio).
 
 ---
 
 ## Arquitetura do Pipeline RAG
 
-1. **Ingestão Multi-Documento (`PyPDFLoader`)**: Carregamento iterativo das bulas em PDF localizadas em `documents/`, anexando automaticamente o metadado `medicamento` com base no nome do arquivo.
-2. **Chunking (`RecursiveCharacterTextSplitter`)**: Segmentação dos documentos em chunks de `600` caracteres com `150` caracteres de sobreposição (`chunk_overlap`) para preservar o contexto entre parágrafos.
-3. **Classificação Semântica de Metadados (`re`)**: Enriquecimento automático de cada chunk com o metadado `categoria` seguindo a estrutura padrão de bulas da ANVISA (`identificacao`, `indicacao`, `como_funciona`, `contraindicacao`, `advertencias_precaucoes`, `interacoes`, `armazenamento`, `posologia_modo_uso`, `reacoes_adversas`, `superdosagem` e `geral`), utilizando regex com limites de palavra (`\b`) para evitar falsos positivos e herança de seção (`categoria_atual`) para chunks de continuação.
-4. **Embeddings (`OpenAIEmbeddings`)**: Vetorização dos chunks utilizando o modelo local `text-embedding-nomic-embed-text-v1.5` (`check_embedding_ctx_length=False` para compatibilidade com servidores locais).
-5. **Vector Store Persistente (`Chroma`)**: Persistência local em `./chroma_bula`, com carregamento automático caso o banco já exista (evitando reindexação e duplicação de vetores a cada execução).
-6. **Retrieval (`as_retriever`)**: Busca por similaridade semântica retornando os `k=8` trechos mais relevantes (com suporte a filtros por `medicamento` e `categoria`).
-7. **Geração (`ChatOpenAI` + `RetrievalQA`)**: Síntese da resposta com `chain_type="stuff"` utilizando o modelo `qwen2.5-vl-7b-instruct` e exibição das fontes recuperadas (`return_source_documents=True`).
+1. **Ingestão e Limpeza Multi-Documento (`PyPDFLoader`)**: Carregamento iterativo das bulas em PDF localizadas em `documents/`, anexando automaticamente o metadado `medicamento` e descartando páginas de *Histórico de alteração para a bula* (evitando falsos positivos com tabelas de histórico).
+2. **Segmentação por Seção Estrutural (`extrair_secoes_bula`)**: O texto de cada bula é dividido primeiro pelos títulos numerados da ANVISA (`1.` a `9.`) e subseções principais (`identificacao`, `indicacao`, `como_funciona`, `contraindicacao`, `advertencias_precaucoes`, `interacoes`, `armazenamento`, `posologia_modo_uso`, `reacoes_adversas`, `superdosagem` e `dizeres_legais`), garantindo que cada seção receba sua categoria exata sem misturar o fim de uma seção com o início da próxima.
+3. **Chunking (`RecursiveCharacterTextSplitter`)**: Aplicação do splitter dentro de cada seção com `chunk_size=600` e `chunk_overlap=150`, preservando os metadados `medicamento`, `categoria` e `page`.
+4. **Embeddings (`NomicOpenAIEmbeddings`)**: Vetorização dos chunks utilizando o modelo local `text-embedding-nomic-embed-text-v1.5`, adicionando automaticamente os prefixos `search_document:` e `search_query:` (`check_embedding_ctx_length=False`).
+5. **Vector Store com Manifesto de Integridade (`langchain_chroma.Chroma`)**: Persistência local em `./chroma_bula` validada por hash SHA-256 (`index_manifest.json`) cobrindo o conteúdo dos PDFs, parâmetros de chunking, regras de seção e modelo de embedding — reindexando automaticamente caso qualquer parâmetro mude ou caso uma indexação anterior tenha falhado.
+6. **Retrieval com Filtro de Metadados (`inferir_filtro_metadados`)**: Busca semântica (`k=8`) com detecção automática de filtros por `medicamento` e `categoria` a partir da pergunta do usuário (com fallback automático caso a combinação de filtros não retorne resultados).
+7. **Geração Contextualizada (`ChatOpenAI` + `RetrievalQA`)**: Síntese da resposta com `chain_type="stuff"`, prompt em português restrito ao contexto da bula e `document_prompt` que injeta `[{medicamento} | seção: {categoria} | página {page}]` em cada trecho enviado ao LLM, impedindo a mistura de informações entre bulas diferentes.
 
 ---
 
 ## Stack Tecnológica
 
 - **Linguagem:** Python 3.10+
-- **Orquestração:** LangChain (`langchain`, `langchain-classic`, `langchain-community`, `langchain-openai`, `langchain-text-splitters`)
+- **Orquestração:** LangChain (`langchain`, `langchain-classic`, `langchain-chroma`, `langchain-community`, `langchain-core`, `langchain-openai`, `langchain-text-splitters`)
 - **Banco Vetorial:** ChromaDB (`chromadb`)
 - **Processamento de PDF:** PyPDF (`pypdf`)
 - **Configuração:** `python-dotenv`
@@ -53,8 +53,9 @@ Agente Farmacêutico/
 
 ## Configuração e Execução
 
-1. **Instale as dependências:**
+1. **Entre na pasta do agente e instale as dependências:**
    ```bash
+   cd "Agente Farmacêutico"
    pip install -r requirements.txt
    ```
 
