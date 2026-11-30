@@ -1,40 +1,49 @@
-# langchain-rag-futebol
+# LangChain RAG — Coleção de Agentes Especialistas
 
-Agente de perguntas e respostas sobre regras de futebol utilizando arquitetura **RAG (Retrieval-Augmented Generation)** com **LangChain**, **ChromaDB** e modelos locais servidos via API compatível com OpenAI (LM Studio).
+Repositório de projetos práticos focados em arquiteturas **RAG (Retrieval-Augmented Generation)** com **LangChain**, **ChromaDB** e inferência 100% local via servidores compatíveis com a API OpenAI (**LM Studio**).
 
----
-
-## Arquitetura do Pipeline RAG
-
-1. **Ingestão (`PyPDFLoader`)**: Carregamento e extração de texto página a página do documento PDF em `Agente de Futebol/documents/`.
-2. **Chunking (`RecursiveCharacterTextSplitter`)**: Segmentação dos documentos em chunks de `500` caracteres com `100` caracteres de sobreposição (`chunk_overlap`) para preservação de contexto semântico.
-3. **Embeddings (`OpenAIEmbeddings`)**: Vetorização dos chunks utilizando o modelo local `text-embedding-nomic-embed-text-v1.5` (`check_embedding_ctx_length=False` para compatibilidade com servidores locais).
-4. **Vector Store (`Chroma`)**: Persistência local dos vetores e metadados em `./chroma_regras_futebol`.
-5. **Retrieval (`as_retriever`)**: Busca por similaridade semântica retornando os `k=3` trechos mais relevantes para a consulta.
-6. **Geração (`ChatOpenAI` + `RetrievalQA`)**: Síntese da resposta com `chain_type="stuff"` utilizando o modelo `qwen2.5-vl-7b-instruct`, retornando também os documentos-fonte (`return_source_documents=True`).
+Cada pasta representa um agente independente, com ingestão de documentos, estratégia de chunking, banco vetorial persistente e documentação própria.
 
 ---
 
-## Stack Tecnológica
+## Projetos
 
-- **Linguagem:** Python 3.14+
-- **Orquestração:** LangChain (`langchain`, `langchain-classic`, `langchain-community`, `langchain-openai`, `langchain-text-splitters`)
-- **Banco Vetorial:** ChromaDB (`chromadb`)
-- **Processamento de PDF:** PyPDF (`pypdf`)
-- **Configuração:** `python-dotenv`
-- **Inferência Local:** LM Studio (endpoints compatíveis com OpenAI)
+| # | Projeto | Domínio | Principais Conceitos | Status |
+|---|---|---|---|---|
+| 1 | [Agente de Futebol](./Agente%20de%20Futebol/README.md) | Regras Oficiais de Futebol | Pipeline RAG clássico com PDF único, ChromaDB e `RetrievalQA` | Concluído |
+| 2 | [Agente Farmacêutico](./Agente%20Farmac%C3%AAutico/README.md) | Bulas de Medicamentos (ANVISA) | RAG multi-documento, classificação semântica de metadados via regex com herança de seção e persistência idempotente | Concluído |
+| 3 | Projeto 3 | *Em breve* | — | Planejado |
+| 4 | Projeto 4 | *Em breve* | — | Planejado |
 
 ---
 
-## Estrutura do Projeto
+## Stack Comum
+
+- **Linguagem:** Python 3.10+
+- **Orquestração LLM / RAG:** LangChain (`langchain`, `langchain-classic`, `langchain-community`, `langchain-openai`, `langchain-text-splitters`)
+- **Vector Store:** ChromaDB (`chromadb`)
+- **Ingestão de Documentos:** PyPDF (`pypdf`)
+- **Configuração de Ambiente:** `python-dotenv`
+- **Inferência Local:** LM Studio (API compatível com OpenAI)
+  - **Embedding padrão:** `text-embedding-nomic-embed-text-v1.5`
+  - **LLM padrão:** `qwen2.5-vl-7b-instruct`
+
+---
+
+## Estrutura do Repositório
 
 ```text
-langchain-rag-futebol/
+langchain-rag/
 ├── .gitignore
 ├── README.md
-└── Agente de Futebol/
+├── Agente de Futebol/
+│   ├── documents/
+│   ├── .env.example
+│   ├── main.py
+│   ├── README.md
+│   └── requirements.txt
+└── Agente Farmacêutico/
     ├── documents/
-    │   └── Livro_de_Regras_2026_2027_1606947884.pdf
     ├── .env.example
     ├── main.py
     ├── README.md
@@ -43,32 +52,14 @@ langchain-rag-futebol/
 
 ---
 
-## Pré-requisitos
+## Como Executar Qualquer Agente
 
-- Python 3.10+
-- Servidor local compatível com OpenAI (ex.: **LM Studio**) em execução na porta configurada, com os seguintes modelos carregados:
-  - **Embedding:** `text-embedding-nomic-embed-text-v1.5`
-  - **LLM:** `qwen2.5-vl-7b-instruct`
-
----
-
-## Configuração e Execução
-
-1. **Instale as dependências:**
+1. Certifique-se de que o **LM Studio** (ou outro servidor compatível com OpenAI) esteja ativo com os modelos de embedding e LLM carregados.
+2. Entre na pasta do agente desejado, instale as dependências e crie o `.env` a partir do `.env.example`:
    ```bash
-   pip install -r "Agente de Futebol/requirements.txt"
+   cd "Agente Farmacêutico"
+   pip install -r requirements.txt
+   cp .env.example .env
+   python main.py
    ```
-
-2. **Configure as variáveis de ambiente:**
-   Copie `Agente de Futebol/.env.example` para `Agente de Futebol/.env` e ajuste conforme seu ambiente:
-   ```env
-   OPENAI_API_BASE=http://127.0.0.1:12346/v1
-   OPENAI_API_KEY=lm-studio
-   EMBEDDING_MODEL=text-embedding-nomic-embed-text-v1.5
-   LLM_MODEL=qwen2.5-vl-7b-instruct
-   ```
-
-3. **Execute o agente:**
-   ```bash
-   python "Agente de Futebol/main.py"
-   ```
+3. Consulte o `README.md` interno de cada projeto para detalhes específicos da arquitetura e dos documentos utilizados.

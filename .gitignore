@@ -10,7 +10,7 @@ env/
 .env
 
 # Banco vetorial gerado localmente
-**/chroma_regras_futebol/
+**/chroma_*/
 *.sqlite3
 
 # IDEs / Sistema
