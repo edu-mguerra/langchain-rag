@@ -27,15 +27,22 @@ Sistema de **Retrieval-Augmented Generation (RAG)** em Python para consulta conv
 
 ---
 
-## Estrutura do Projeto
+## Estrutura do Projeto (Arquitetura Modular)
 
 ```text
 Agente Farmacêutico/
 ├── documents/
 │   ├── bula-mounjaro.pdf
 │   └── Dipirona-Bula.pdf
+├── src/
+│   ├── __init__.py
+│   ├── config.py        # Variáveis de ambiente (.env), diretórios e hiperparâmetros
+│   ├── constants.py     # Padrões regex ANVISA, aliases de medicamentos e keywords de filtro
+│   ├── prompts.py       # Templates de prompt (PROMPT_RESPOSTA e DOCUMENT_PROMPT)
+│   ├── ingestion.py     # NomicOpenAIEmbeddings, extração estrutural de seções e ChromaDB
+│   └── rag_service.py   # Inferência de filtros, fallback e orquestração da RetrievalQA chain
 ├── .env.example
-├── main.py
+├── main.py              # Entry point (interface CLI)
 ├── README.md
 └── requirements.txt
 ```

@@ -26,18 +26,23 @@ Sistema de **Retrieval-Augmented Generation (RAG)** em Python para consulta conv
 
 ---
 
-## Estrutura do Projeto
+## Estrutura do Projeto (Arquitetura Modular)
 
 ```text
-langchain-rag/
-├── .gitignore
-└── Agente de Futebol/
-    ├── documents/
-    │   └── Livro_de_Regras_2026_2027_1606947884.pdf
-    ├── .env.example
-    ├── main.py
-    ├── README.md
-    └── requirements.txt
+Agente de Futebol/
+├── documents/
+│   └── Livro_de_Regras_2026_2027_1606947884.pdf
+├── src/
+│   ├── __init__.py
+│   ├── config.py        # Variáveis de ambiente (.env), diretórios e hiperparâmetros
+│   ├── constants.py     # Caminhos e constantes estáticas de domínio
+│   ├── prompts.py       # Templates de prompt (PROMPT_RESPOSTA e DOCUMENT_PROMPT)
+│   ├── ingestion.py     # NomicOpenAIEmbeddings, leitura do PDF, manifesto SHA-256 e ChromaDB
+│   └── rag_service.py   # Orquestração da RetrievalQA chain desacoplada da interface
+├── .env.example
+├── main.py              # Entry point (interface CLI)
+├── README.md
+└── requirements.txt
 ```
 
 > **Nota sobre o documento PDF:** O arquivo `Livro_de_Regras_2026_2027_1606947884.pdf` (~41 MB) é disponibilizado pela IFAB/CBF para fins de consulta e estudo. Verifique os termos de licença da instituição detentora dos direitos antes de redistribuir o documento publicamente.
